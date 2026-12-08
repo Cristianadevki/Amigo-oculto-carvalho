@@ -1,0 +1,239 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Amigo Oculto da Família</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+body {
+    background: #fffaf0;
+    font-family: 'Poppins', sans-serif;
+    color: #26352d;
+}
+
+.topo {
+    background: #123c32;
+    color: white;
+    padding: 45px 15px;
+    text-align: center;
+    border-bottom: 5px solid #d6b56d;
+}
+
+h1, h2, h3 {
+    font-family: 'Playfair Display', serif;
+}
+
+.titulo {
+    color: #9f2638;
+    font-weight: bold;
+}
+
+.card-personalizado {
+    background: white;
+    border: 1px solid #eee2cc;
+    border-radius: 16px;
+    padding: 25px;
+    margin-bottom: 25px;
+    box-shadow: 0 4px 15px rgba(0,0,0,.05);
+}
+
+.btn-natal {
+    background: #9f2638;
+    color: white;
+    border: none;
+}
+
+.btn-natal:hover {
+    background: #7d1d2c;
+    color: white;
+}
+
+.animal-card {
+    background: white;
+    border: 2px solid #eadbbd;
+    border-radius: 14px;
+    padding: 18px 8px;
+    width: 100%;
+    min-height: 125px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.animal-card:hover {
+    transform: translateY(-5px);
+    border-color: #9f2638;
+}
+
+.animal-card:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.animal-emoji {
+    font-size: 40px;
+}
+
+.animal-name {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.animal-result {
+    background: #f7f0df;
+    border: 2px solid #d6b56d;
+    border-radius: 18px;
+    padding: 30px 15px;
+    text-align: center;
+}
+
+.participant-item {
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+}
+
+.hidden {
+    display: none !important;
+}
+
+footer {
+    background: #123c32;
+    color: white;
+    text-align: center;
+    padding: 25px;
+    margin-top: 40px;
+}
+</style>
+</head>
+
+<body>
+
+<header class="topo">
+    <h1>🎄 Amigo Oculto da Família 🎄</h1>
+    <p class="mb-0">
+        Um Natal cheio de carinho, surpresas e diversão!
+    </p>
+</header>
+
+<main class="container py-5">
+
+    <section class="card-personalizado">
+        <h2 class="titulo">🎅 Nossa família</h2>
+
+        <p>
+            Adultos e crianças participam juntos do mesmo sorteio!
+        </p>
+
+        <div id="listaParticipantes"></div>
+    </section>
+
+    <section class="card-personalizado">
+        <h2 class="titulo">🔐 Acesse seu resultado</h2>
+
+        <p>
+            Informe seu nome e seu código individual.
+        </p>
+
+        <div class="mb-3">
+            <label class="form-label" for="nomeConsulta">
+                Seu nome
+            </label>
+
+            <input
+                type="text"
+                id="nomeConsulta"
+                class="form-control"
+                placeholder="Digite seu nome">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="codigoConsulta">
+                Código de acesso
+            </label>
+
+            <input
+                type="password"
+                id="codigoConsulta"
+                class="form-control"
+                placeholder="Digite seu código"
+                inputmode="numeric">
+        </div>
+
+        <button id="btnEntrar" class="btn btn-natal w-100">
+            Entrar
+        </button>
+
+        <button id="btnSair" class="btn btn-outline-secondary w-100 mt-2 hidden">
+            Sair
+        </button>
+
+        <div id="mensagemConsulta" class="mt-3"></div>
+    </section>
+
+    <section id="areaAnimais" class="hidden">
+
+        <div class="card-personalizado">
+
+            <h2 class="titulo">🐾 Escolha seu animal</h2>
+
+            <p>
+                Escolha um animal disponível para descobrir
+                quem é seu amigo oculto.
+            </p>
+
+            <h6 id="contadorAnimais" class="text-secondary mb-3"></h6>
+
+            <div
+                id="painelAnimais"
+                class="row row-cols-2 row-cols-md-4 row-cols-lg-5 g-3">
+            </div>
+
+            <div id="resultadoIndividual" class="mt-4"></div>
+
+        </div>
+
+    </section>
+
+    <section class="card-personalizado">
+
+        <h2 class="titulo">🦁 Estoque de animais</h2>
+
+        <p class="text-secondary">
+            O estoque é compartilhado entre os participantes.
+        </p>
+
+        <h6 id="contadorEstoque" class="mb-3">
+            Entre com seu código para consultar o estoque.
+        </h6>
+
+        <div
+            id="estoqueAnimais"
+            class="row row-cols-2 row-cols-md-4 row-cols-lg-5 g-3">
+        </div>
+
+    </section>
+
+</main>
+
+<footer>
+    <p class="mb-1">🎄 Natal em família 🎄</p>
+    <small>Que a alegria e o carinho estejam presentes!</small>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+
+</body>
+</html>
