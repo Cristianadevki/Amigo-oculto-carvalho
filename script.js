@@ -1,12 +1,11 @@
 
 // ==========================================
-// AMIGO OCULTO DA FAMÍLIA
-// Conexão com Supabase
-// Sorteios independentes por categoria
+// AMIGO OCULTO DA FAMÍLIA CARVALHO 2026
+// JavaScript + Supabase
 // ==========================================
 
 
-// 1. CONEXÃO COM O BANCO
+// 1. CONEXÃO COM O SUPABASE
 
 const SUPABASE_URL = "https://ojmljfbikcjmwpdzpprc.supabase.co";
 
@@ -20,28 +19,24 @@ const supabaseClient = window.supabase.createClient(
 
 // 2. PARTICIPANTES
 
-const participantes = {
+const adultos = [
+    "Cristiana",
+    "Regina",
+    "Cleusa",
+    "Nívia",
+    "Nivaldo",
+    "Wellington",
+    "Reginaldo",
+    "Janaina"
+];
 
-    adultos: [
-        "Cristiana",
-        "Regina",
-        "Cleusa",
-        "Nívia",
-        "Nivaldo",
-        "Wellington",
-        "Reginaldo",
-        "Janaina"
-    ],
-
-    criancas: [
-        "Thiago",
-        "Pedro",
-        "Lucas",
-        "Miguel",
-        "Camila"
-    ]
-
-};
+const criancas = [
+    "Thiago",
+    "Pedro",
+    "Lucas",
+    "Miguel",
+    "Camila"
+];
 
 
 // 3. ELEMENTOS DO HTML
@@ -63,41 +58,30 @@ const painelAnimais = document.getElementById("painelAnimais");
 const resultadoIndividual = document.getElementById("resultadoIndividual");
 
 const contadorAnimais = document.getElementById("contadorAnimais");
-
 const estoqueAnimais = document.getElementById("estoqueAnimais");
 const contadorEstoque = document.getElementById("contadorEstoque");
 
 
-// 4. SESSÃO
+// 4. SESSÃO DO PARTICIPANTE
 
 let tokenAtual = localStorage.getItem("amigoOcultoToken");
 let nomeAtual = localStorage.getItem("amigoOcultoNome");
 
 
-// 5. MOSTRAR PARTICIPANTES
+// 5. EXIBIR PARTICIPANTES
 
 function mostrarGrupo(elemento, nomes) {
 
+    if (!elemento) return;
+
     elemento.innerHTML = "";
 
-    nomes.forEach(function(nome, indice) {
+    nomes.forEach(nome => {
 
         const item = document.createElement("div");
 
         item.className = "participant-item";
-
-        const numero = document.createElement("span");
-
-        numero.className = "numero-participante";
-
-        numero.textContent = String(indice + 1).padStart(2, "0");
-
-        const nomeParticipante = document.createElement("span");
-
-        nomeParticipante.textContent = nome;
-
-        item.appendChild(numero);
-        item.appendChild(nomeParticipante);
+        item.textContent = nome;
 
         elemento.appendChild(item);
 
@@ -108,32 +92,105 @@ function mostrarGrupo(elemento, nomes) {
 
 function mostrarParticipantes() {
 
-    mostrarGrupo(listaAdultos, participantes.adultos);
-
-    mostrarGrupo(listaCriancas, participantes.criancas);
+    mostrarGrupo(listaAdultos, adultos);
+    mostrarGrupo(listaCriancas, criancas);
 
 }
 
 
 // 6. MENSAGENS
 
-function mostrarMensagem(elemento, mensagem, tipo = "info") {
+function mostrarMensagem(texto, tipo = "info") {
 
-    elemento.innerHTML = "";
+    if (!mensagemConsulta) return;
 
-    const alerta = document.createElement("div");
+    mensagemConsulta.textContent = texto;
 
-    alerta.className = "alert alert-" + tipo;
-    alerta.textContent = mensagem;
-
-    elemento.appendChild(alerta);
+    mensagemConsulta.className = `alert alert-${tipo}`;
+    mensagemConsulta.classList.remove("d-none");
 
 }
 
 
-// 7. ENTRAR
+function limparMensagem() {
+
+    if (!mensagemConsulta) return;
+
+    mensagemConsulta.textContent = "";
+    mensagemConsulta.className = "d-none";
+
+}
+
+
+// 7. CONTROLE DA TELA
+
+function mostrarAreaAnimais(exibir) {
+
+    if (areaAnimais) {
+        areaAnimais.classList.toggle("d-none", !exibir);
+    }
+
+}
+
+
+function atualizarTelaLogado() {
+
+    if (btnEntrar) {
+        btnEntrar.classList.add("d-none");
+    }
+
+    if (btnSair) {
+        btnSair.classList.remove("d-none");
+    }
+
+    if (nomeConsulta) {
+        nomeConsulta.disabled = true;
+    }
+
+    if (codigoConsulta) {
+        codigoConsulta.disabled = true;
+    }
+
+}
+
+
+function atualizarTelaDeslogado() {
+
+    if (btnEntrar) {
+        btnEntrar.classList.remove("d-none");
+    }
+
+    if (btnSair) {
+        btnSair.classList.add("d-none");
+    }
+
+    if (nomeConsulta) {
+        nomeConsulta.disabled = false;
+    }
+
+    if (codigoConsulta) {
+        codigoConsulta.disabled = false;
+    }
+
+    mostrarAreaAnimais(false);
+
+    if (painelAnimais) {
+        painelAnimais.innerHTML = "";
+    }
+
+    if (resultadoIndividual) {
+        resultadoIndividual.innerHTML = "";
+        resultadoIndividual.classList.add("d-none");
+    }
+
+}
+
+
+// 8. LOGIN
 
 async function entrar() {
+
+    limparMensagem();
 
     const nome = nomeConsulta.value.trim();
     const codigo = codigoConsulta.value.trim();
@@ -141,7 +198,6 @@ async function entrar() {
     if (!nome || !codigo) {
 
         mostrarMensagem(
-            mensagemConsulta,
             "Informe seu nome e seu código de acesso.",
             "warning"
         );
@@ -151,7 +207,7 @@ async function entrar() {
     }
 
     btnEntrar.disabled = true;
-    btnEntrar.innerHTML = "Verificando...";
+    btnEntrar.textContent = "Entrando...";
 
     try {
 
@@ -163,76 +219,109 @@ async function entrar() {
             }
         );
 
-        if (error) {
-            throw error;
+        if (error) throw error;
+
+        let token = null;
+
+        if (typeof data === "string") {
+            token = data;
+        } else if (Array.isArray(data) && data.length > 0) {
+            token = data[0].token || data[0].session_token;
+        } else if (data && typeof data === "object") {
+            token = data.token || data.session_token;
         }
 
-        if (!data || typeof data !== "string") {
-            throw new Error("Não foi possível iniciar sua sessão.");
+        if (!token) {
+
+            mostrarMensagem(
+                "Não foi possível iniciar sua sessão. Confira seus dados.",
+                "danger"
+            );
+
+            return;
+
         }
 
-        tokenAtual = data;
+        tokenAtual = token;
         nomeAtual = nome;
 
         localStorage.setItem("amigoOcultoToken", tokenAtual);
         localStorage.setItem("amigoOcultoNome", nomeAtual);
 
-        codigoConsulta.value = "";
+        atualizarTelaLogado();
+
+        mostrarMensagem(
+            `Olá, ${nomeAtual}! Que bom ter você na brincadeira! ❤️`,
+            "success"
+        );
 
         await carregarConta();
 
     } catch (erro) {
 
+        console.error("Erro no login:", erro);
+
         mostrarMensagem(
-            mensagemConsulta,
-            erro.message || "Não foi possível entrar. Confira seus dados.",
+            "Nome ou código incorreto. Confira seus dados e tente novamente.",
             "danger"
         );
 
     } finally {
 
         btnEntrar.disabled = false;
-        btnEntrar.innerHTML =
-            '<i class="bi bi-box-arrow-in-right me-2"></i>Entrar';
+        btnEntrar.textContent = "Entrar na brincadeira";
 
     }
 
 }
 
 
-// 8. CARREGAR CONTA
+// 9. SAIR DA CONTA
+
+function sair() {
+
+    localStorage.removeItem("amigoOcultoToken");
+    localStorage.removeItem("amigoOcultoNome");
+
+    tokenAtual = null;
+    nomeAtual = null;
+
+    atualizarTelaDeslogado();
+    limparMensagem();
+
+    if (nomeConsulta) nomeConsulta.value = "";
+    if (codigoConsulta) codigoConsulta.value = "";
+
+    mostrarMensagem(
+        "Você saiu da sua conta.",
+        "info"
+    );
+
+}
+
+
+// 10. CARREGAR CONTA
 
 async function carregarConta() {
 
-    if (!tokenAtual) {
-        return;
+    if (!tokenAtual) return;
+
+    atualizarTelaLogado();
+
+    if (nomeConsulta) {
+        nomeConsulta.value = nomeAtual || "";
     }
-
-    mensagemConsulta.innerHTML = "";
-
-    areaAnimais.classList.remove("hidden");
-
-    btnEntrar.classList.add("hidden");
-    btnSair.classList.remove("hidden");
-
-    nomeConsulta.disabled = true;
-    codigoConsulta.disabled = true;
-
-    mostrarMensagem(
-        mensagemConsulta,
-        "Olá, " + (nomeAtual || "participante") +
-        "! Sua sessão está ativa.",
-        "success"
-    );
 
     await carregarResultado();
 
 }
 
 
-// 9. CONSULTAR RESULTADO INDIVIDUAL
+// 11. CARREGAR RESULTADO INDIVIDUAL
 
 async function carregarResultado() {
+
+    if (!tokenAtual) return false;
 
     try {
 
@@ -243,49 +332,71 @@ async function carregarResultado() {
             }
         );
 
-        if (error) {
-            throw error;
-        }
+        if (error) throw error;
 
-        const resultado = data && data.length > 0
-            ? data[0]
-            : null;
-
-        resultadoIndividual.innerHTML = "";
-        painelAnimais.innerHTML = "";
+        const resultado = Array.isArray(data) ? data[0] : data;
 
         if (!resultado || !resultado.drawn_name) {
 
-            contadorAnimais.textContent =
-                "O sorteio ainda não foi liberado. Aguarde! ❤️";
+            if (resultadoIndividual) {
+                resultadoIndividual.innerHTML = `
+                    <div class="alert alert-info text-center">
+                        <h5>O sorteio ainda não foi liberado!</h5>
+                        <p class="mb-0">
+                            Aguarde a liberação do resultado. ❤️
+                        </p>
+                    </div>
+                `;
+
+                resultadoIndividual.classList.remove("d-none");
+            }
+
+            mostrarAreaAnimais(true);
 
             await carregarEstoque();
+
+            if (painelAnimais) {
+                painelAnimais.innerHTML = "";
+            }
 
             return false;
 
         }
 
-        if (resultado.animal_name && resultado.drawn_name) {
+        mostrarAreaAnimais(true);
 
-            mostrarResultado(resultado);
+        if (resultado.animal_name) {
 
-            await carregarEstoque();
+            mostrarResultadoFinal(resultado);
 
             return true;
 
         }
 
-        await carregarAnimaisDisponiveis();
+        if (resultadoIndividual) {
+            resultadoIndividual.innerHTML = `
+                <div class="alert alert-success text-center">
+                    <h5>Seu sorteio está pronto! 🎁</h5>
+                    <p class="mb-0">
+                        Escolha um animal para descobrir quem você tirou.
+                    </p>
+                </div>
+            `;
 
+            resultadoIndividual.classList.remove("d-none");
+        }
+
+        await carregarAnimaisDisponiveis();
         await carregarEstoque();
 
-        return false;
+        return true;
 
     } catch (erro) {
 
+        console.error("Erro ao carregar resultado:", erro);
+
         mostrarMensagem(
-            mensagemConsulta,
-            erro.message || "Não foi possível consultar seu resultado.",
+            "Não foi possível carregar seu resultado. Tente novamente.",
             "danger"
         );
 
@@ -296,12 +407,17 @@ async function carregarResultado() {
 }
 
 
-// 10. CARREGAR ANIMAIS DISPONÍVEIS
+// 12. CARREGAR ANIMAIS DISPONÍVEIS
 
 async function carregarAnimaisDisponiveis() {
 
-    painelAnimais.innerHTML = "";
-    resultadoIndividual.innerHTML = "";
+    if (!tokenAtual) return;
+
+    if (!painelAnimais) return;
+
+    painelAnimais.innerHTML = `
+        <p class="text-center">Carregando animais...</p>
+    `;
 
     try {
 
@@ -312,95 +428,81 @@ async function carregarAnimaisDisponiveis() {
             }
         );
 
-        if (error) {
-            throw error;
+        if (error) throw error;
+
+        painelAnimais.innerHTML = "";
+
+        const animais = data || [];
+
+        if (contadorAnimais) {
+            contadorAnimais.textContent = animais.length;
         }
 
-        if (!data || data.length === 0) {
+        if (animais.length === 0) {
 
-            contadorAnimais.textContent =
-                "Não existem animais disponíveis para sua categoria.";
+            painelAnimais.innerHTML = `
+                <div class="alert alert-secondary text-center">
+                    Não há animais disponíveis no momento.
+                </div>
+            `;
 
             return;
 
         }
 
-        contadorAnimais.textContent =
-            data.length + " animais disponíveis para escolha.";
-
-        data.forEach(function(animal) {
-
-            const coluna = document.createElement("div");
-
-            coluna.className = "col";
+        animais.forEach(animal => {
 
             const botao = document.createElement("button");
 
             botao.type = "button";
             botao.className = "animal-card";
+            botao.innerHTML = `
+                <span class="animal-emoji">${animal.animal_emoji}</span>
+                <span class="animal-name">${animal.animal_name}</span>
+            `;
 
-            const emoji = document.createElement("span");
-
-            emoji.className = "animal-emoji";
-            emoji.textContent = animal.animal_emoji;
-
-            const nome = document.createElement("span");
-
-            nome.className = "animal-name";
-            nome.textContent = animal.animal_name;
-
-            botao.appendChild(emoji);
-            botao.appendChild(nome);
-
-            botao.addEventListener("click", function() {
-
-                escolherAnimal(animal.animal_id, botao);
-
+            botao.addEventListener("click", () => {
+                escolherAnimal(animal.animal_id);
             });
 
-            coluna.appendChild(botao);
-
-            painelAnimais.appendChild(coluna);
+            painelAnimais.appendChild(botao);
 
         });
 
     } catch (erro) {
 
-        contadorAnimais.textContent =
-            "Não foi possível carregar os animais.";
+        console.error("Erro ao carregar animais:", erro);
 
-        mostrarMensagem(
-            mensagemConsulta,
-            erro.message || "Não foi possível carregar os animais.",
-            "warning"
-        );
+        painelAnimais.innerHTML = `
+            <div class="alert alert-danger">
+                Não foi possível carregar os animais.
+            </div>
+        `;
 
     }
 
 }
 
 
-// 11. ESCOLHER ANIMAL
+// 13. ESCOLHER ANIMAL
 
-async function escolherAnimal(animalId, botao) {
+async function escolherAnimal(animalId) {
+
+    if (!tokenAtual) return;
 
     const confirmar = confirm(
         "Deseja escolher este animal? Essa escolha não poderá ser desfeita."
     );
 
-    if (!confirmar) {
-        return;
-    }
-
-    const botoes = painelAnimais.querySelectorAll("button");
-
-    botoes.forEach(function(item) {
-        item.disabled = true;
-    });
-
-    botao.textContent = "Escolhendo...";
+    if (!confirmar) return;
 
     try {
+
+        const botoes = painelAnimais.querySelectorAll("button");
+
+        botoes.forEach(botao => {
+            botao.disabled = true;
+        });
 
         const { data, error } = await supabaseClient.rpc(
             "choose_animal",
@@ -410,99 +512,90 @@ async function escolherAnimal(animalId, botao) {
             }
         );
 
-        if (error) {
-            throw error;
+        if (error) throw error;
+
+        const resultado = Array.isArray(data) ? data[0] : data;
+
+        if (!resultado || !resultado.drawn_name) {
+
+            mostrarMensagem(
+                "Não foi possível confirmar sua escolha.",
+                "warning"
+            );
+
+            await carregarAnimaisDisponiveis();
+
+            return;
+
         }
 
-        if (!data || data.length === 0) {
-            throw new Error("Não foi possível confirmar sua escolha.");
-        }
+        mostrarResultadoFinal(resultado);
 
-        await carregarResultado();
-
-        mostrarMensagem(
-            mensagemConsulta,
-            "Sua escolha foi registrada com sucesso!",
-            "success"
-        );
+        await carregarEstoque();
 
     } catch (erro) {
 
+        console.error("Erro ao escolher animal:", erro);
+
         mostrarMensagem(
-            mensagemConsulta,
-            erro.message || "Erro ao escolher o animal.",
+            "Não foi possível escolher esse animal. Tente novamente.",
             "danger"
         );
 
         await carregarAnimaisDisponiveis();
 
-        await carregarEstoque();
-
     }
 
 }
 
 
-// 12. MOSTRAR RESULTADO
+// 14. MOSTRAR RESULTADO FINAL
 
-function mostrarResultado(resultado) {
+function mostrarResultadoFinal(resultado) {
 
-    painelAnimais.innerHTML = "";
+    if (!resultadoIndividual) return;
 
-    contadorAnimais.textContent =
-        "Você já realizou sua escolha!";
+    resultadoIndividual.innerHTML = `
+        <div class="result-card text-center">
+            <div class="result-animal">
+                <span class="result-emoji">
+                    ${resultado.animal_emoji || "🎁"}
+                </span>
+                <h3>${resultado.animal_name || "Seu animal"}</h3>
+            </div>
 
-    const caixa = document.createElement("div");
+            <p class="result-intro">
+                Você tirou...
+            </p>
 
-    caixa.className = "animal-result";
+            <h2 class="result-name">
+                ${resultado.drawn_name}
+            </h2>
 
-    const titulo = document.createElement("h3");
+            <p class="result-message">
+                Guarde esse segredo e prepare seu presente! ❤️
+            </p>
+        </div>
+    `;
 
-    titulo.textContent = "🎉 Seu amigo oculto é...";
+    resultadoIndividual.classList.remove("d-none");
 
-    const emoji = document.createElement("div");
+    if (painelAnimais) {
+        painelAnimais.innerHTML = "";
+    }
 
-    emoji.style.fontSize = "65px";
-    emoji.textContent = resultado.animal_emoji;
-
-    const animal = document.createElement("h4");
-
-    animal.textContent = resultado.animal_name;
-
-    const nome = document.createElement("h2");
-
-    nome.className = "titulo mt-3";
-    nome.textContent = resultado.drawn_name;
-
-    const aviso = document.createElement("p");
-
-    aviso.className = "mt-3 mb-0";
-
-    aviso.textContent =
-        "Guarde essa surpresa! Não conte a ninguém quem você tirou. ❤️";
-
-    caixa.appendChild(titulo);
-    caixa.appendChild(emoji);
-    caixa.appendChild(animal);
-    caixa.appendChild(nome);
-    caixa.appendChild(aviso);
-
-    resultadoIndividual.innerHTML = "";
-
-    resultadoIndividual.appendChild(caixa);
+    if (contadorAnimais) {
+        contadorAnimais.textContent = "0";
+    }
 
 }
 
 
-// 13. ESTOQUE DE ANIMAIS
+// 15. CARREGAR ESTOQUE DE ANIMAIS
 
 async function carregarEstoque() {
 
-    if (!tokenAtual) {
-        return;
-    }
-
-    estoqueAnimais.innerHTML = "";
+    if (!tokenAtual) return;
 
     try {
 
@@ -513,118 +606,97 @@ async function carregarEstoque() {
             }
         );
 
-        if (error) {
-            throw error;
+        if (error) throw error;
+
+        const animais = data || [];
+
+        if (contadorEstoque) {
+            contadorEstoque.textContent = animais.length;
         }
 
-        if (!data || data.length === 0) {
+        if (!estoqueAnimais) return;
 
-            contadorEstoque.textContent =
-                "Todos os animais da sua categoria já foram escolhidos!";
+        estoqueAnimais.innerHTML = "";
+
+        if (animais.length === 0) {
+
+            estoqueAnimais.innerHTML = `
+                <p class="text-center">
+                    Todos os animais já foram escolhidos.
+                </p>
+            `;
 
             return;
 
         }
 
-        contadorEstoque.textContent =
-            data.length + " animais ainda disponíveis na sua categoria.";
+        animais.forEach(animal => {
 
-        data.forEach(function(animal) {
+            const item = document.createElement("span");
 
-            const coluna = document.createElement("div");
+            item.className = "stock-item";
 
-            coluna.className = "col";
+            item.textContent =
+                `${animal.animal_emoji} ${animal.animal_name}`;
 
-            const card = document.createElement("div");
-
-            card.className = "animal-card";
-            card.style.cursor = "default";
-
-            const emoji = document.createElement("span");
-
-            emoji.className = "animal-emoji";
-            emoji.textContent = animal.animal_emoji;
-
-            const nome = document.createElement("span");
-
-            nome.className = "animal-name";
-            nome.textContent = animal.animal_name;
-
-            card.appendChild(emoji);
-            card.appendChild(nome);
-
-            coluna.appendChild(card);
-
-            estoqueAnimais.appendChild(coluna);
+            estoqueAnimais.appendChild(item);
 
         });
 
     } catch (erro) {
 
-        contadorEstoque.textContent =
-            "Não foi possível consultar o estoque.";
+        console.error("Erro ao carregar estoque:", erro);
 
     }
 
 }
 
 
-// 14. SAIR
+// 16. EVENTOS DOS BOTÕES
 
-function sair() {
+if (btnEntrar) {
+    btnEntrar.addEventListener("click", entrar);
+}
 
-    const confirmar = confirm(
-        "Deseja sair da sua conta?"
-    );
+if (btnSair) {
+    btnSair.addEventListener("click", sair);
+}
 
-    if (!confirmar) {
-        return;
-    }
+if (codigoConsulta) {
 
-    localStorage.removeItem("amigoOcultoToken");
-    localStorage.removeItem("amigoOcultoNome");
+    codigoConsulta.addEventListener("keydown", evento => {
 
-    tokenAtual = null;
-    nomeAtual = null;
+        if (evento.key === "Enter") {
+            entrar();
+        }
 
-    nomeConsulta.disabled = false;
-    codigoConsulta.disabled = false;
+    });
 
-    nomeConsulta.value = "";
-    codigoConsulta.value = "";
+}
 
-    btnEntrar.classList.remove("hidden");
-    btnSair.classList.add("hidden");
+if (nomeConsulta) {
 
-    areaAnimais.classList.add("hidden");
+    nomeConsulta.addEventListener("keydown", evento => {
 
-    painelAnimais.innerHTML = "";
-    resultadoIndividual.innerHTML = "";
-    estoqueAnimais.innerHTML = "";
+        if (evento.key === "Enter") {
 
-    contadorAnimais.textContent = "";
+            if (codigoConsulta) {
+                codigoConsulta.focus();
+            }
 
-    contadorEstoque.textContent =
-        "Entre com seu código para consultar o estoque.";
+        }
 
-    mensagemConsulta.innerHTML = "";
+    });
 
 }
 
 
-// 15. EVENTOS
-
-btnEntrar.addEventListener("click", entrar);
-
-btnSair.addEventListener("click", sair);
-
-
-// 16. INICIALIZAÇÃO
+// 17. INICIALIZAÇÃO
 
 mostrarParticipantes();
 
+atualizarTelaDeslogado();
+
 if (tokenAtual) {
-
     carregarConta();
-
 }
