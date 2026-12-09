@@ -19,9 +19,9 @@ const supabaseClient = window.supabase.createClient(
 
 
 // 2. PARTICIPANTES
-// Somente os participantes ativos do sorteio.
 
 const participantes = {
+
     adultos: [
         "Cristiana",
         "Regina",
@@ -41,21 +41,30 @@ const participantes = {
         "Miguel",
         "Camila"
     ]
+
 };
 
 
 // 3. ELEMENTOS DO HTML
 
-const listaParticipantes = document.getElementById("listaParticipantes");
+const listaAdultos = document.getElementById("listaAdultos");
+const listaCriancas = document.getElementById("listaCriancas");
+
 const nomeConsulta = document.getElementById("nomeConsulta");
 const codigoConsulta = document.getElementById("codigoConsulta");
+
 const btnEntrar = document.getElementById("btnEntrar");
 const btnSair = document.getElementById("btnSair");
+
 const mensagemConsulta = document.getElementById("mensagemConsulta");
+
 const areaAnimais = document.getElementById("areaAnimais");
 const painelAnimais = document.getElementById("painelAnimais");
+
 const resultadoIndividual = document.getElementById("resultadoIndividual");
+
 const contadorAnimais = document.getElementById("contadorAnimais");
+
 const estoqueAnimais = document.getElementById("estoqueAnimais");
 const contadorEstoque = document.getElementById("contadorEstoque");
 
@@ -68,53 +77,41 @@ let nomeAtual = localStorage.getItem("amigoOcultoNome");
 
 // 5. MOSTRAR PARTICIPANTES
 
+function mostrarGrupo(elemento, nomes) {
+
+    elemento.innerHTML = "";
+
+    nomes.forEach(function(nome, indice) {
+
+        const item = document.createElement("div");
+
+        item.className = "participant-item";
+
+        const numero = document.createElement("span");
+
+        numero.className = "numero-participante";
+
+        numero.textContent = String(indice + 1).padStart(2, "0");
+
+        const nomeParticipante = document.createElement("span");
+
+        nomeParticipante.textContent = nome;
+
+        item.appendChild(numero);
+        item.appendChild(nomeParticipante);
+
+        elemento.appendChild(item);
+
+    });
+
+}
+
+
 function mostrarParticipantes() {
 
-    listaParticipantes.innerHTML = "";
+    mostrarGrupo(listaAdultos, participantes.adultos);
 
-    function criarGrupo(titulo, nomes, emoji) {
-
-        const cabecalho = document.createElement("div");
-
-        cabecalho.className = "col-12 mt-3";
-
-        const subtitulo = document.createElement("h3");
-
-        subtitulo.className = "text-center";
-        subtitulo.textContent = emoji + " " + titulo;
-
-        cabecalho.appendChild(subtitulo);
-        listaParticipantes.appendChild(cabecalho);
-
-        nomes.forEach(function(nome) {
-
-            const coluna = document.createElement("div");
-
-            coluna.className = "col";
-
-            const item = document.createElement("div");
-
-            item.className = "participant-item";
-            item.textContent = "🎄 " + nome;
-
-            coluna.appendChild(item);
-            listaParticipantes.appendChild(coluna);
-
-        });
-
-    }
-
-    criarGrupo(
-        "Adultos",
-        participantes.adultos,
-        "🎁"
-    );
-
-    criarGrupo(
-        "Crianças",
-        participantes.criancas,
-        "🧸"
-    );
+    mostrarGrupo(listaCriancas, participantes.criancas);
 
 }
 
@@ -122,10 +119,6 @@ function mostrarParticipantes() {
 // 6. MENSAGENS
 
 function mostrarMensagem(elemento, mensagem, tipo = "info") {
-
-    if (!elemento) {
-        return;
-    }
 
     elemento.innerHTML = "";
 
@@ -155,10 +148,11 @@ async function entrar() {
         );
 
         return;
+
     }
 
     btnEntrar.disabled = true;
-    btnEntrar.textContent = "Verificando...";
+    btnEntrar.innerHTML = "Verificando...";
 
     try {
 
@@ -199,7 +193,8 @@ async function entrar() {
     } finally {
 
         btnEntrar.disabled = false;
-        btnEntrar.textContent = "Entrar";
+        btnEntrar.innerHTML =
+            '<i class="bi bi-box-arrow-in-right me-2"></i>Entrar';
 
     }
 
@@ -226,7 +221,8 @@ async function carregarConta() {
 
     mostrarMensagem(
         mensagemConsulta,
-        "Olá, " + (nomeAtual || "participante") + "! Sua sessão está ativa.",
+        "Olá, " + (nomeAtual || "participante") +
+        "! Sua sessão está ativa.",
         "success"
     );
 
@@ -259,8 +255,6 @@ async function carregarResultado() {
         resultadoIndividual.innerHTML = "";
         painelAnimais.innerHTML = "";
 
-        // O sorteio ainda não foi realizado.
-
         if (!resultado || !resultado.drawn_name) {
 
             contadorAnimais.textContent =
@@ -272,8 +266,6 @@ async function carregarResultado() {
 
         }
 
-        // O participante já escolheu seu animal.
-
         if (resultado.animal_name && resultado.drawn_name) {
 
             mostrarResultado(resultado);
@@ -283,9 +275,6 @@ async function carregarResultado() {
             return true;
 
         }
-
-        // O sorteio foi realizado, mas o participante
-        // ainda precisa escolher seu animal.
 
         await carregarAnimaisDisponiveis();
 
@@ -447,6 +436,7 @@ async function escolherAnimal(animalId, botao) {
         );
 
         await carregarAnimaisDisponiveis();
+
         await carregarEstoque();
 
     }
