@@ -30,8 +30,7 @@ const participantes = {
         "Nivaldo",
         "Wellington",
         "Reginaldo",
-        "Janaina",
-        "Nícolas"
+        "Janaina"
     ],
 
     criancas: [
