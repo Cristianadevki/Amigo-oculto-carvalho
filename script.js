@@ -17,30 +17,26 @@ const supabaseClient = window.supabase.createClient(
 );
 
 
-// 2. PARTICIPANTES
+// 2. PARTICIPANTES ATIVOS
 
 const participantes = [
-    "Cristiana",
-    "Regina",
-    "Cleusa",
-    "Nívia",
-    "Nivaldo",
-    "Wellington",
-    "Edinho",
-    "Reginaldo",
-    "Janaina",
-    "Nilson",
-    "Rose",
-    "Vanessa",
-    "Nílton",
-    "Thiago",
-    "Pedro",
-    "Lucas",
-    "Miguel",
-    "Alícia",
-    "Bruno",
-    "Camila",
-    "Bruno (Criança)"
+    // ADULTOS
+    { nome: "Cristiana", categoria: "Adulto" },
+    { nome: "Regina", categoria: "Adulto" },
+    { nome: "Cleusa", categoria: "Adulto" },
+    { nome: "Nívia", categoria: "Adulto" },
+    { nome: "Nivaldo", categoria: "Adulto" },
+    { nome: "Wellington", categoria: "Adulto" },
+    { nome: "Reginaldo", categoria: "Adulto" },
+    { nome: "Janaina", categoria: "Adulto" },
+    { nome: "Nícolas", categoria: "Adulto" },
+
+    // CRIANÇAS
+    { nome: "Thiago", categoria: "Criança" },
+    { nome: "Pedro", categoria: "Criança" },
+    { nome: "Lucas", categoria: "Criança" },
+    { nome: "Miguel", categoria: "Criança" },
+    { nome: "Camila", categoria: "Criança" }
 ];
 
 
@@ -66,21 +62,42 @@ let tokenAtual = localStorage.getItem("amigoOcultoToken");
 let nomeAtual = localStorage.getItem("amigoOcultoNome");
 
 
-// 5. MOSTRAR PARTICIPANTES
+// 5. MOSTRAR PARTICIPANTES POR CATEGORIA
 
 function mostrarParticipantes() {
 
     listaParticipantes.innerHTML = "";
 
-    participantes.forEach(function(nome) {
+    const categorias = ["Adulto", "Criança"];
 
-        const item = document.createElement("div");
+    categorias.forEach(function(categoria) {
 
-        item.className = "participant-item";
+        const titulo = document.createElement("h5");
 
-        item.textContent = "🎄 " + nome;
+        titulo.className = "titulo mt-3 mb-2";
 
-        listaParticipantes.appendChild(item);
+        titulo.textContent =
+            categoria === "Adulto"
+                ? "🎁 Adultos"
+                : "🎈 Crianças";
+
+        listaParticipantes.appendChild(titulo);
+
+        const grupo = participantes.filter(function(participante) {
+            return participante.categoria === categoria;
+        });
+
+        grupo.forEach(function(participante) {
+
+            const item = document.createElement("div");
+
+            item.className = "participant-item";
+
+            item.textContent = "🎄 " + participante.nome;
+
+            listaParticipantes.appendChild(item);
+
+        });
 
     });
 
@@ -201,8 +218,6 @@ async function carregarConta() {
 
 
 // 9. CONSULTAR RESULTADO INDIVIDUAL
-// CORREÇÃO: só considera que escolheu
-// se animal e amigo oculto estiverem preenchidos.
 
 async function carregarResultado() {
 
@@ -261,6 +276,8 @@ async function carregarResultado() {
 
 
 // 10. CARREGAR ANIMAIS DISPONÍVEIS
+// O Supabase filtra os animais pela categoria
+// do participante conectado.
 
 async function carregarAnimaisDisponiveis() {
 
@@ -283,14 +300,14 @@ async function carregarAnimaisDisponiveis() {
         if (!data || data.length === 0) {
 
             contadorAnimais.textContent =
-                "Não existem animais disponíveis.";
+                "Não existem animais disponíveis na sua categoria.";
 
             return;
 
         }
 
         contadorAnimais.textContent =
-            data.length + " animais disponíveis para escolha.";
+            data.length + " animais disponíveis na sua categoria.";
 
         data.forEach(function(animal) {
 
@@ -335,7 +352,7 @@ async function carregarAnimaisDisponiveis() {
 
         mostrarMensagem(
             mensagemConsulta,
-            erro.message || "Não foi possível carregar o sorteio.",
+            erro.message || "Não foi possível carregar os animais.",
             "warning"
         );
 
@@ -406,7 +423,7 @@ async function escolherAnimal(animalId, botao) {
 }
 
 
-// 12. MOSTRAR RESULTADO
+// 12. MOSTRAR RESULTADO INDIVIDUAL
 
 function mostrarResultado(resultado) {
 
@@ -457,7 +474,7 @@ function mostrarResultado(resultado) {
 }
 
 
-// 13. ESTOQUE COMPARTILHADO
+// 13. ESTOQUE POR CATEGORIA
 
 async function carregarEstoque() {
 
@@ -483,14 +500,14 @@ async function carregarEstoque() {
         if (!data || data.length === 0) {
 
             contadorEstoque.textContent =
-                "Todos os animais já foram escolhidos!";
+                "Todos os animais da sua categoria já foram escolhidos!";
 
             return;
 
         }
 
         contadorEstoque.textContent =
-            data.length + " animais ainda disponíveis.";
+            data.length + " animais disponíveis na sua categoria.";
 
         data.forEach(function(animal) {
 
