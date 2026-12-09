@@ -126,9 +126,9 @@ function limparMensagem() {
 
 function mostrarAreaAnimais(exibir) {
 
-    if (areaAnimais) {
-        areaAnimais.classList.toggle("d-none", !exibir);
-    }
+    if (!areaAnimais) return;
+
+    areaAnimais.classList.toggle("d-none", !exibir);
 
 }
 
@@ -178,6 +178,18 @@ function atualizarTelaDeslogado() {
         painelAnimais.innerHTML = "";
     }
 
+    if (estoqueAnimais) {
+        estoqueAnimais.innerHTML = "";
+    }
+
+    if (contadorAnimais) {
+        contadorAnimais.textContent = "";
+    }
+
+    if (contadorEstoque) {
+        contadorEstoque.textContent = "Consultando estoque...";
+    }
+
     if (resultadoIndividual) {
         resultadoIndividual.innerHTML = "";
         resultadoIndividual.classList.add("d-none");
@@ -206,8 +218,10 @@ async function entrar() {
 
     }
 
-    btnEntrar.disabled = true;
-    btnEntrar.textContent = "Entrando...";
+    if (btnEntrar) {
+        btnEntrar.disabled = true;
+        btnEntrar.textContent = "Entrando...";
+    }
 
     try {
 
@@ -224,11 +238,17 @@ async function entrar() {
         let token = null;
 
         if (typeof data === "string") {
+
             token = data;
+
         } else if (Array.isArray(data) && data.length > 0) {
+
             token = data[0].token || data[0].session_token;
+
         } else if (data && typeof data === "object") {
+
             token = data.token || data.session_token;
+
         }
 
         if (!token) {
@@ -268,8 +288,11 @@ async function entrar() {
 
     } finally {
 
-        btnEntrar.disabled = false;
-        btnEntrar.textContent = "Entrar na brincadeira";
+        if (btnEntrar) {
+            btnEntrar.disabled = false;
+            btnEntrar.innerHTML =
+                'Entrar na brincadeira <i class="bi bi-arrow-right-short ms-1"></i>';
+        }
 
     }
 
@@ -336,9 +359,12 @@ async function carregarResultado() {
 
         const resultado = Array.isArray(data) ? data[0] : data;
 
+        // O SORTEIO AINDA NÃO FOI LIBERADO
+
         if (!resultado || !resultado.drawn_name) {
 
             if (resultadoIndividual) {
+
                 resultadoIndividual.innerHTML = `
                     <div class="alert alert-info text-center">
                         <h5>O sorteio ainda não foi liberado!</h5>
@@ -349,19 +375,29 @@ async function carregarResultado() {
                 `;
 
                 resultadoIndividual.classList.remove("d-none");
+
             }
 
             mostrarAreaAnimais(true);
 
+            // Mostra o estoque da categoria do participante.
             await carregarEstoque();
 
+            // Não permite escolher animais antes do sorteio.
             if (painelAnimais) {
                 painelAnimais.innerHTML = "";
+            }
+
+            if (contadorAnimais) {
+                contadorAnimais.textContent =
+                    "A escolha será liberada após o sorteio.";
             }
 
             return false;
 
         }
+
+        // O SORTEIO JÁ FOI LIBERADO
 
         mostrarAreaAnimais(true);
 
@@ -374,6 +410,7 @@ async function carregarResultado() {
         }
 
         if (resultadoIndividual) {
+
             resultadoIndividual.innerHTML = `
                 <div class="alert alert-success text-center">
                     <h5>Seu sorteio está pronto! 🎁</h5>
@@ -384,6 +421,7 @@ async function carregarResultado() {
             `;
 
             resultadoIndividual.classList.remove("d-none");
+
         }
 
         await carregarAnimaisDisponiveis();
@@ -411,9 +449,7 @@ async function carregarResultado() {
 
 async function carregarAnimaisDisponiveis() {
 
-    if (!tokenAtual) return;
-
-    if (!painelAnimais) return;
+    if (!tokenAtual || !painelAnimais) return;
 
     painelAnimais.innerHTML = `
         <p class="text-center">Carregando animais...</p>
@@ -435,14 +471,17 @@ async function carregarAnimaisDisponiveis() {
         const animais = data || [];
 
         if (contadorAnimais) {
-            contadorAnimais.textContent = animais.length;
+            contadorAnimais.textContent =
+                `${animais.length} animais disponíveis para escolha.`;
         }
 
         if (animais.length === 0) {
 
             painelAnimais.innerHTML = `
-                <div class="alert alert-secondary text-center">
-                    Não há animais disponíveis no momento.
+                <div class="col-12">
+                    <div class="alert alert-secondary text-center">
+                        Não há animais disponíveis no momento.
+                    </div>
                 </div>
             `;
 
@@ -452,10 +491,14 @@ async function carregarAnimaisDisponiveis() {
 
         animais.forEach(animal => {
 
+            const coluna = document.createElement("div");
+            coluna.className = "col";
+
             const botao = document.createElement("button");
 
             botao.type = "button";
             botao.className = "animal-card";
+
             botao.innerHTML = `
                 <span class="animal-emoji">${animal.animal_emoji}</span>
                 <span class="animal-name">${animal.animal_name}</span>
@@ -465,7 +508,8 @@ async function carregarAnimaisDisponiveis() {
                 escolherAnimal(animal.animal_id);
             });
 
-            painelAnimais.appendChild(botao);
+            coluna.appendChild(botao);
+            painelAnimais.appendChild(coluna);
 
         });
 
@@ -474,8 +518,10 @@ async function carregarAnimaisDisponiveis() {
         console.error("Erro ao carregar animais:", erro);
 
         painelAnimais.innerHTML = `
-            <div class="alert alert-danger">
-                Não foi possível carregar os animais.
+            <div class="col-12">
+                <div class="alert alert-danger">
+                    Não foi possível carregar os animais.
+                </div>
             </div>
         `;
 
@@ -611,7 +657,8 @@ async function carregarEstoque() {
         const animais = data || [];
 
         if (contadorEstoque) {
-            contadorEstoque.textContent = animais.length;
+            contadorEstoque.textContent =
+                `${animais.length} animais disponíveis`;
         }
 
         if (!estoqueAnimais) return;
@@ -621,9 +668,11 @@ async function carregarEstoque() {
         if (animais.length === 0) {
 
             estoqueAnimais.innerHTML = `
-                <p class="text-center">
-                    Todos os animais já foram escolhidos.
-                </p>
+                <div class="col-12">
+                    <p class="text-center">
+                        Todos os animais já foram escolhidos.
+                    </p>
+                </div>
             `;
 
             return;
@@ -632,20 +681,39 @@ async function carregarEstoque() {
 
         animais.forEach(animal => {
 
-            const item = document.createElement("span");
+            const coluna = document.createElement("div");
+            coluna.className = "col";
+
+            const item = document.createElement("div");
 
             item.className = "stock-item";
 
             item.textContent =
                 `${animal.animal_emoji} ${animal.animal_name}`;
 
-            estoqueAnimais.appendChild(item);
+            coluna.appendChild(item);
+            estoqueAnimais.appendChild(coluna);
 
         });
 
     } catch (erro) {
 
         console.error("Erro ao carregar estoque:", erro);
+
+        if (contadorEstoque) {
+            contadorEstoque.textContent =
+                "Não foi possível consultar o estoque.";
+        }
+
+        if (estoqueAnimais) {
+            estoqueAnimais.innerHTML = `
+                <div class="col-12">
+                    <div class="alert alert-danger">
+                        Não foi possível carregar os animais.
+                    </div>
+                </div>
+            `;
+        }
 
     }
 
