@@ -2,6 +2,7 @@
 // ==========================================
 // AMIGO OCULTO DA FAMÍLIA
 // Conexão com Supabase
+// Sorteios independentes por categoria
 // ==========================================
 
 
@@ -17,27 +18,30 @@ const supabaseClient = window.supabase.createClient(
 );
 
 
-// 2. PARTICIPANTES ATIVOS
+// 2. PARTICIPANTES
+// Somente os participantes ativos do sorteio.
 
-const participantes = [
-    // ADULTOS
-    { nome: "Cristiana", categoria: "Adulto" },
-    { nome: "Regina", categoria: "Adulto" },
-    { nome: "Cleusa", categoria: "Adulto" },
-    { nome: "Nívia", categoria: "Adulto" },
-    { nome: "Nivaldo", categoria: "Adulto" },
-    { nome: "Wellington", categoria: "Adulto" },
-    { nome: "Reginaldo", categoria: "Adulto" },
-    { nome: "Janaina", categoria: "Adulto" },
-    { nome: "Nícolas", categoria: "Adulto" },
+const participantes = {
+    adultos: [
+        "Cristiana",
+        "Regina",
+        "Cleusa",
+        "Nívia",
+        "Nivaldo",
+        "Wellington",
+        "Reginaldo",
+        "Janaina",
+        "Nícolas"
+    ],
 
-    // CRIANÇAS
-    { nome: "Thiago", categoria: "Criança" },
-    { nome: "Pedro", categoria: "Criança" },
-    { nome: "Lucas", categoria: "Criança" },
-    { nome: "Miguel", categoria: "Criança" },
-    { nome: "Camila", categoria: "Criança" }
-];
+    criancas: [
+        "Thiago",
+        "Pedro",
+        "Lucas",
+        "Miguel",
+        "Camila"
+    ]
+};
 
 
 // 3. ELEMENTOS DO HTML
@@ -62,44 +66,55 @@ let tokenAtual = localStorage.getItem("amigoOcultoToken");
 let nomeAtual = localStorage.getItem("amigoOcultoNome");
 
 
-// 5. MOSTRAR PARTICIPANTES POR CATEGORIA
+// 5. MOSTRAR PARTICIPANTES
 
 function mostrarParticipantes() {
 
     listaParticipantes.innerHTML = "";
 
-    const categorias = ["Adulto", "Criança"];
+    function criarGrupo(titulo, nomes, emoji) {
 
-    categorias.forEach(function(categoria) {
+        const cabecalho = document.createElement("div");
 
-        const titulo = document.createElement("h5");
+        cabecalho.className = "col-12 mt-3";
 
-        titulo.className = "titulo mt-3 mb-2";
+        const subtitulo = document.createElement("h3");
 
-        titulo.textContent =
-            categoria === "Adulto"
-                ? "🎁 Adultos"
-                : "🎈 Crianças";
+        subtitulo.className = "text-center";
+        subtitulo.textContent = emoji + " " + titulo;
 
-        listaParticipantes.appendChild(titulo);
+        cabecalho.appendChild(subtitulo);
+        listaParticipantes.appendChild(cabecalho);
 
-        const grupo = participantes.filter(function(participante) {
-            return participante.categoria === categoria;
-        });
+        nomes.forEach(function(nome) {
 
-        grupo.forEach(function(participante) {
+            const coluna = document.createElement("div");
+
+            coluna.className = "col";
 
             const item = document.createElement("div");
 
             item.className = "participant-item";
+            item.textContent = "🎄 " + nome;
 
-            item.textContent = "🎄 " + participante.nome;
-
-            listaParticipantes.appendChild(item);
+            coluna.appendChild(item);
+            listaParticipantes.appendChild(coluna);
 
         });
 
-    });
+    }
+
+    criarGrupo(
+        "Adultos",
+        participantes.adultos,
+        "🎁"
+    );
+
+    criarGrupo(
+        "Crianças",
+        participantes.criancas,
+        "🧸"
+    );
 
 }
 
@@ -108,12 +123,15 @@ function mostrarParticipantes() {
 
 function mostrarMensagem(elemento, mensagem, tipo = "info") {
 
+    if (!elemento) {
+        return;
+    }
+
     elemento.innerHTML = "";
 
     const alerta = document.createElement("div");
 
     alerta.className = "alert alert-" + tipo;
-
     alerta.textContent = mensagem;
 
     elemento.appendChild(alerta);
@@ -238,11 +256,25 @@ async function carregarResultado() {
             ? data[0]
             : null;
 
-        if (
-            resultado &&
-            resultado.animal_name &&
-            resultado.drawn_name
-        ) {
+        resultadoIndividual.innerHTML = "";
+        painelAnimais.innerHTML = "";
+
+        // O sorteio ainda não foi realizado.
+
+        if (!resultado || !resultado.drawn_name) {
+
+            contadorAnimais.textContent =
+                "O sorteio ainda não foi liberado. Aguarde! ❤️";
+
+            await carregarEstoque();
+
+            return false;
+
+        }
+
+        // O participante já escolheu seu animal.
+
+        if (resultado.animal_name && resultado.drawn_name) {
 
             mostrarResultado(resultado);
 
@@ -252,7 +284,8 @@ async function carregarResultado() {
 
         }
 
-        resultadoIndividual.innerHTML = "";
+        // O sorteio foi realizado, mas o participante
+        // ainda precisa escolher seu animal.
 
         await carregarAnimaisDisponiveis();
 
@@ -276,8 +309,6 @@ async function carregarResultado() {
 
 
 // 10. CARREGAR ANIMAIS DISPONÍVEIS
-// O Supabase filtra os animais pela categoria
-// do participante conectado.
 
 async function carregarAnimaisDisponiveis() {
 
@@ -300,14 +331,14 @@ async function carregarAnimaisDisponiveis() {
         if (!data || data.length === 0) {
 
             contadorAnimais.textContent =
-                "Não existem animais disponíveis na sua categoria.";
+                "Não existem animais disponíveis para sua categoria.";
 
             return;
 
         }
 
         contadorAnimais.textContent =
-            data.length + " animais disponíveis na sua categoria.";
+            data.length + " animais disponíveis para escolha.";
 
         data.forEach(function(animal) {
 
@@ -423,7 +454,7 @@ async function escolherAnimal(animalId, botao) {
 }
 
 
-// 12. MOSTRAR RESULTADO INDIVIDUAL
+// 12. MOSTRAR RESULTADO
 
 function mostrarResultado(resultado) {
 
@@ -474,7 +505,7 @@ function mostrarResultado(resultado) {
 }
 
 
-// 13. ESTOQUE POR CATEGORIA
+// 13. ESTOQUE DE ANIMAIS
 
 async function carregarEstoque() {
 
@@ -507,7 +538,7 @@ async function carregarEstoque() {
         }
 
         contadorEstoque.textContent =
-            data.length + " animais disponíveis na sua categoria.";
+            data.length + " animais ainda disponíveis na sua categoria.";
 
         data.forEach(function(animal) {
 
